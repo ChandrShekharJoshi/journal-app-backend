@@ -1,14 +1,22 @@
 ## Summary
 
-Describe the change and its purpose.
+<!-- Explain what changed and why. Link the related issue when available. -->
 
-## Validation
+## Change type
 
-- [ ] `./mvnw clean test` passes
-- [ ] Docker Compose startup passes
-- [ ] Security behavior was verified
-- [ ] Documentation was updated
+- [ ] Bug fix
+- [ ] Feature
+- [ ] Security
+- [ ] Documentation
+- [ ] Maintenance
+
+## Validation performed
+
+- [ ] `./mvnw --batch-mode --no-transfer-progress clean verify`
+- [ ] Docker image build
+- [ ] Relevant authorization/security behavior
+- [ ] Documentation updated, if needed
 
 ## Deployment impact
 
-List configuration, migration or infrastructure changes.
+<!-- Describe configuration, database/index, or infrastructure impact. Write "None" if not applicable. -->

@@ -2,17 +2,22 @@ name: CI
 
 on:
   push:
-    branches: ["main", "dev"]
   pull_request:
     branches: ["main", "dev"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test-and-build:
+  verify:
     name: Java 21 build and test
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -25,19 +30,26 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Run tests
-        run: ./mvnw clean test
-
-      - name: Package application
-        run: ./mvnw -DskipTests package
+      - name: Verify and package
+        run: ./mvnw --batch-mode --no-transfer-progress clean verify
 
       - name: Upload executable JAR
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: journalflow-${{ github.sha }}
-          path: target/*.jar
+          path: target/journalApp-*.jar
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 14
 
-      - name: Build Docker image
-        run: docker build -t journalflow:${{ github.sha }} .
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ github.sha }}
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Build Docker image (no push)
+        run: docker build --pull --tag journalflow:${{ github.sha }} .

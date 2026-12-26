@@ -4,6 +4,9 @@
 
 JournalFlow is a Java 21 and Spring Boot 3 REST API for secure personal journal management.
 
+[![CI](https://github.com/ChandrShekharJoshi/journal-app-backend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ChandrShekharJoshi/journal-app-backend/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/ChandrShekharJoshi/journal-app-backend/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/ChandrShekharJoshi/journal-app-backend/actions/workflows/codeql.yml)
+
 ## Technology
 
 - Java 21 LTS
@@ -94,7 +97,7 @@ Content-Type: application/json
 
 ### Environment
 
-Copy `.env.example` to `.env` and replace the sample JWT secret. Generate a key with:
+Copy `.env.example` to `.env` and replace the placeholder JWT secret. Generate a key with:
 
 ```bash
 openssl rand -base64 32
@@ -160,6 +163,19 @@ Windows:
 
 The suite uses Testcontainers to run MongoDB and Redis for integration tests. Docker must be available when running `clean test`.
 
+## CI and security checks
+
+GitHub Actions runs the following checks:
+
+- Java 21 Maven verification, including the Testcontainers suite.
+- A Docker image build to verify container packaging; CI does not publish or deploy the image.
+- CodeQL static analysis on pull requests, `main`, `dev`, and weekly.
+- Dependency review on pull requests; high-severity dependency changes fail the check.
+- Dependabot update proposals for Maven, Docker, and GitHub Actions dependencies.
+
+Failed test reports are retained as a short-lived workflow artifact. CI workflows use
+read-only permissions unless a security scanner needs its explicitly scoped permission.
+
 ## Security model
 
 - Public registration creates only `USER` role.
@@ -179,15 +195,16 @@ The suite uses Testcontainers to run MongoDB and Redis for integration tests. Do
 ## Production checklist
 
 - Configure and rotate a unique production JWT secret.
-- Add rate-limit and cache-failure alerting dashboards.
+- Configure rate-limit and cache-failure alerting for the production environment.
 - Add centralized audit logging.
-- Add `.github/workflows/ci.yml` secrets/deployment step.
 - Deploy behind HTTPS with an API gateway or reverse proxy.
-- Configure production Swagger/Actuator exposure.
+- Set `SPRING_PROFILES_ACTIVE=prod` in production.
 
-## Repository policy
+## Repository governance
 
-- The repository is public so the source and downloadable artifacts can be viewed.
-- Direct pushes to `main` and `dev` require pull requests and passing CI.
-- Public pull requests can be proposed, but only repository owners/admins can approve and merge them.
-- GitHub Actions secrets are not shared with untrusted fork workflows.
+- `.github/CODEOWNERS` assigns review ownership to the maintainer.
+- Public contributors can propose changes, but only repository maintainers decide whether to merge them.
+- GitHub branch rules are configured in repository settings; workflow files alone do not block direct pushes.
+- Recommended rules for `main` and `dev`: require pull requests, require the Java 21 and CodeQL checks, and block branch deletion and force pushes.
+- Verify the active rules under **Settings → Rules → Rulesets** before relying on them.
+- CI builds artifacts but does not publish releases, push container images, or deploy.

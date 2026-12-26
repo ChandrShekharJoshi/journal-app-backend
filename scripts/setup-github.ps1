@@ -81,6 +81,12 @@ $rule = @{
                 requiredStatusChecks = @(
                     @{
                         context = "Java 21 build and test"
+                    },
+                    @{
+                        context = "CodeQL analysis"
+                    },
+                    @{
+                        context = "Dependency vulnerability review"
                     }
                 )
             }
