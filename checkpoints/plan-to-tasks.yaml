@@ -1,0 +1,105 @@
+metadata:
+  generated: "2026-12-26"
+  source_plan: "plan.md"
+  target_tasks: "plan.md"
+
+summary:
+  total_plan_items: 26
+  covered_plan_items: 26
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 44
+  orphan_tasks: 0
+
+phases:
+  - phase_id: "Phase-1"
+    phase_name: "Setup"
+    items:
+      - item_id: "1.1"
+        tasks: ["T001", "T002"]
+      - item_id: "11.2"
+        tasks: ["T003"]
+      - item_id: "7.1"
+        tasks: ["T004"]
+  - phase_id: "Phase-2"
+    phase_name: "Foundational"
+    items:
+      - item_id: "2.1"
+        tasks: ["T005", "T006"]
+      - item_id: "4.1"
+        tasks: ["T007"]
+      - item_id: "4.2"
+        tasks: ["T008"]
+      - item_id: "4.3"
+        tasks: ["T009"]
+      - item_id: "3.1"
+        tasks: ["T010"]
+      - item_id: "10.1"
+        tasks: ["T011"]
+  - phase_id: "Phase-3"
+    phase_name: "Authentication"
+    items:
+      - item_id: "5.1"
+        tasks: ["T012", "T013", "T014"]
+      - item_id: "5.2"
+        tasks: ["T015", "T016", "T017"]
+      - item_id: "5.3"
+        tasks: ["T018", "T019"]
+  - phase_id: "Phase-4"
+    phase_name: "User and Journal Domain"
+    items:
+      - item_id: "6.1"
+        tasks: ["T020", "T021", "T022"]
+      - item_id: "6.2"
+        tasks: ["T023", "T024"]
+      - item_id: "6.3"
+        tasks: ["T025", "T026"]
+  - phase_id: "Phase-5"
+    phase_name: "Persistence and Redis"
+    items:
+      - item_id: "7.1"
+        tasks: ["T004", "T027"]
+      - item_id: "7.2"
+        tasks: ["T028", "T029"]
+      - item_id: "8.1"
+        tasks: ["T030", "T031"]
+      - item_id: "8.2"
+        tasks: ["T032", "T033"]
+  - phase_id: "Phase-6"
+    phase_name: "Testing and Delivery"
+    items:
+      - item_id: "9.1"
+        tasks: ["T034", "T035"]
+      - item_id: "9.2"
+        tasks: ["T036", "T037"]
+      - item_id: "10.1"
+        tasks: ["T038"]
+      - item_id: "11.1"
+        tasks: ["T039"]
+      - item_id: "11.2"
+        tasks: ["T040"]
+      - item_id: "12.1"
+        tasks: ["T041"]
+      - item_id: "12.2"
+        tasks: ["T042"]
+      - item_id: "12.3"
+        tasks: ["T043", "T044"]
+
+missing_plan_items: []
+orphan_tasks: []
+
+upstream_trace:
+  - plan_item: "1.1"
+    source_requirements: ["REQ-001"]
+    tasks: ["T001", "T002"]
+  - plan_item: "5.1"
+    source_requirements: ["REQ-007"]
+    tasks: ["T012", "T013", "T014"]
+  - plan_item: "7.1"
+    source_requirements: ["REQ-010"]
+    tasks: ["T004", "T027"]
+
+validation:
+  passed: true
+  errors: []
+  warnings: []

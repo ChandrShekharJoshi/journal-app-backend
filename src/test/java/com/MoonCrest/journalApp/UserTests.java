@@ -3,20 +3,37 @@ package com.MoonCrest.journalApp;
 import com.MoonCrest.journalApp.Entity.User;
 import com.MoonCrest.journalApp.service.UserService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-
-
-public class UserTests {
+public class UserTests extends AbstractIntegrationTest {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @BeforeEach
+    void cleanTestUsers() {
+        deleteTestUser("integration_test_user");
+        deleteTestUser("alice_test");
+        deleteTestUser("bob_test");
+    }
+
+    private void deleteTestUser(String username) {
+        User existingUser = userService.findByUserName(username);
+        if (existingUser != null && existingUser.getId() != null) {
+            userService.deleteById(existingUser.getId());
+        }
+    }
 
     @Test
     public void UserTest() {
@@ -32,7 +49,13 @@ public class UserTests {
         // --- 3. ASSERT ---
         assertNotNull(userFromDb, "The user should have been saved");
         assertEquals(testUsername, userFromDb.getUserName());
-        assertEquals("superSecretPassword", userFromDb.getPassword());
+        assertTrue(
+                passwordEncoder.matches(
+                        "superSecretPassword",
+                        userFromDb.getPassword()
+                ),
+                "The stored password should match the original password"
+        );
 
         // --- 4. CLEANUP ---
         if (userFromDb.getId() != null) {
@@ -63,9 +86,16 @@ public class UserTests {
         // --- 3. ASSERT (Check the results) ---
         assertNotNull(allUsers, "The returned list should not be null");
 
-        // Since it's a real database, there might be older users in there too.
-        // So we just check that the size is AT LEAST the 2 we just added.
-        assertTrue(allUsers.size() >= 2, "There should be at least 2 users in the database");
+        assertTrue(
+                allUsers.stream().anyMatch(user ->
+                        "alice_test".equals(user.getUserName())),
+                "The first test user should be present"
+        );
+        assertTrue(
+                allUsers.stream().anyMatch(user ->
+                        "bob_test".equals(user.getUserName())),
+                "The second test user should be present"
+        );
 
         // --- 4. CLEANUP (Delete the test data so we don't clutter MongoDB) ---
         // Note: We have to fetch them by username first to get their generated IDs

@@ -2,8 +2,8 @@ package com.MoonCrest.journalApp.service;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.util.Base64;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -15,11 +15,30 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    @Value("${jwt.secret}")
-    private String secretKey;
+    private final SecretKey signingKey;
+    private final long jwtExpiration;
 
-    @Value("${jwt.expiration}")
-    private long jwtExpiration;
+    public JwtService(
+            @Value("${jwt.secret}")
+            String secretKey,
+            @Value("${jwt.expiration}")
+            long jwtExpiration) {
+        if (jwtExpiration <= 0) {
+            throw new IllegalStateException(
+                    "jwt.expiration must be greater than zero"
+            );
+        }
+
+        byte[] keyBytes = decodeSecret(secretKey);
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException(
+                    "jwt.secret must decode to at least 32 bytes"
+            );
+        }
+
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        this.jwtExpiration = jwtExpiration;
+    }
 
     public String generateToken(UserDetails userDetails) {
 
@@ -29,7 +48,7 @@ public class JwtService {
                 .expiration(
                         new Date(System.currentTimeMillis() + jwtExpiration)
                 )
-                .signWith(getSigningKey())
+                .signWith(signingKey)
                 .compact();
     }
 
@@ -51,6 +70,10 @@ public class JwtService {
                 && !isTokenExpired(token);
     }
 
+    public long getExpirationSeconds() {
+        return jwtExpiration / 1000;
+    }
+
     private boolean isTokenExpired(String token) {
 
         return extractExpiration(token)
@@ -70,7 +93,7 @@ public class JwtService {
             Function<Claims, T> claimsResolver) {
 
         Claims claims = Jwts.parser()
-                .verifyWith(getSigningKey())
+                .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
@@ -78,10 +101,23 @@ public class JwtService {
         return claimsResolver.apply(claims);
     }
 
-    private SecretKey getSigningKey() {
+    private byte[] decodeSecret(String encodedSecret) {
+        if (encodedSecret == null || encodedSecret.isBlank()) {
+            throw new IllegalStateException(
+                    "jwt.secret must be configured with a strong Base64 key"
+            );
+        }
 
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-
-        return Keys.hmacShaKeyFor(keyBytes);
+        try {
+            if (encodedSecret.contains("-") || encodedSecret.contains("_")) {
+                return Base64.getUrlDecoder().decode(encodedSecret);
+            }
+            return Base64.getDecoder().decode(encodedSecret);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException(
+                    "jwt.secret must be a valid Base64 or Base64URL key",
+                    exception
+            );
+        }
     }
 }

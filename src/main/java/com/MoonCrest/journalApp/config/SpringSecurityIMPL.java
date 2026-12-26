@@ -19,13 +19,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 
-@Configuration
+@Configuration(proxyBeanMethods = false)
 public class SpringSecurityIMPL {
 
     private final CustomUserDetailsService customUserDetailsService;
     private final PasswordEncoder passwordEncoder;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final AuthRateLimitFilter authRateLimitFilter;
 
     private final CustomAuthenticationEntryPoint
             customAuthenticationEntryPoint;
@@ -38,12 +40,14 @@ public class SpringSecurityIMPL {
             CustomUserDetailsService customUserDetailsService,
             PasswordEncoder passwordEncoder,
             JwtAuthenticationFilter jwtAuthenticationFilter,
+            AuthRateLimitFilter authRateLimitFilter,
             CustomAuthenticationEntryPoint customAuthenticationEntryPoint,
             CustomAccessDeniedHandler customAccessDeniedHandler) {
 
         this.customUserDetailsService = customUserDetailsService;
         this.passwordEncoder = passwordEncoder;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.authRateLimitFilter = authRateLimitFilter;
 
         this.customAuthenticationEntryPoint =
                 customAuthenticationEntryPoint;
@@ -79,10 +83,29 @@ public class SpringSecurityIMPL {
         return configuration.getAuthenticationManager();
     }
 
+    @Bean
+    public FilterRegistrationBean<AuthRateLimitFilter>
+            authRateLimitFilterRegistration() {
+        FilterRegistrationBean<AuthRateLimitFilter> registration =
+                new FilterRegistrationBean<>(authRateLimitFilter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter>
+            jwtAuthenticationFilterRegistration() {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration =
+                new FilterRegistrationBean<>(jwtAuthenticationFilter);
+        registration.setEnabled(false);
+        return registration;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http,
+            AuthenticationProvider authenticationProvider)
+            throws Exception {
 
         http
                 .csrf(csrf -> csrf.disable())
@@ -94,8 +117,46 @@ public class SpringSecurityIMPL {
                         .requestMatchers("/auth/**")
                         .permitAll()
 
+                        .requestMatchers("/api/v1/auth/**")
+                        .permitAll()
+
+                        .requestMatchers(
+                                "/healthcheck",
+                                "/api/v1/health",
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-ui/index.html",
+                                "/v3/api-docs",
+                                "/v3/api-docs.yaml",
+                                "/v3/api-docs/**"
+                        )
+                        .permitAll()
+
                         .requestMatchers("/admin/**")
                         .hasRole("ADMIN")
+
+                        .requestMatchers("/api/v1/admin/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/user/all")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/api/v1/user/all")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/user/save")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/api/v1/user/save")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers("/user/username/**")
+                        .authenticated()
+
+                        .requestMatchers("/api/v1/user/username/**")
+                        .authenticated()
 
                         .anyRequest()
                         .authenticated()
@@ -114,13 +175,18 @@ public class SpringSecurityIMPL {
                 )
 
                 .authenticationProvider(
-                        authenticationProvider()
+                        authenticationProvider
                 )
 
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
                         )
+                )
+
+                .addFilterBefore(
+                        authRateLimitFilter,
+                        UsernamePasswordAuthenticationFilter.class
                 )
 
                 .addFilterBefore(

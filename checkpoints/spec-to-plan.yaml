@@ -1,0 +1,125 @@
+metadata:
+  generated: "2026-12-26"
+  source_spec: "Direct user request: production-ready Journal App structure"
+  target_plan: "plan.md"
+
+summary:
+  total_requirements: 15
+  covered_requirements: 15
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: "REQ-001"
+    req_description: "Reproducible Java build baseline"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "1.1"
+          description: "Repository hygiene and JDK/Maven baseline"
+  - req_id: "REQ-002"
+    req_description: "Profile and environment configuration"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "2.1"
+          description: "Externalize database, Redis and JWT configuration"
+  - req_id: "REQ-003"
+    req_description: "No committed secrets"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "2.1"
+          description: "Environment and secret configuration"
+  - req_id: "REQ-004"
+    req_description: "Feature-oriented project structure"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "3.1"
+          description: "Create auth, user, journal and shared modules"
+  - req_id: "REQ-005"
+    req_description: "Versioned REST API"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "4.1"
+          description: "Add API v1 routing"
+  - req_id: "REQ-006"
+    req_description: "Consistent errors and tracing"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "4.2"
+          description: "Centralized exception handling"
+  - req_id: "REQ-007"
+    req_description: "JWT registration and login"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "5.1"
+          description: "Public auth flows"
+  - req_id: "REQ-008"
+    req_description: "Refresh/logout and ownership security"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "5.2"
+          description: "Refresh lifecycle and revocation"
+  - req_id: "REQ-009"
+    req_description: "Complete journal domain"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "6.1"
+          description: "Journal CRUD and domain"
+  - req_id: "REQ-010"
+    req_description: "Database decision and persistence adapter"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "7.1"
+          description: "MongoDB/PostgreSQL decision gate"
+  - req_id: "REQ-011"
+    req_description: "Meaningful Redis usage"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "8.1"
+          description: "Cache and invalidation"
+  - req_id: "REQ-012"
+    req_description: "Isolated automated tests"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "9.1"
+          description: "Unit, integration and security test infrastructure"
+  - req_id: "REQ-013"
+    req_description: "Health and observability"
+    priority: "P2"
+    plan_mapping:
+      items:
+        - item_id: "10.1"
+          description: "Actuator, logs and metrics"
+  - req_id: "REQ-014"
+    req_description: "Docker and CI/CD"
+    priority: "P2"
+    plan_mapping:
+      items:
+        - item_id: "11.1"
+          description: "Container and pipeline delivery"
+  - req_id: "REQ-015"
+    req_description: "Production documentation"
+    priority: "P2"
+    plan_mapping:
+      items:
+        - item_id: "12.1"
+          description: "README, Swagger and Postman documentation"
+
+missing_requirements: []
+orphan_plan_items: []
+
+validation:
+  passed: true
+  errors: []
+  warnings: []

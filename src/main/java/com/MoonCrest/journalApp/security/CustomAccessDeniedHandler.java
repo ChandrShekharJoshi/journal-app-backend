@@ -1,10 +1,14 @@
 package com.MoonCrest.journalApp.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.MoonCrest.journalApp.dto.ApiErrorResponse;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -13,6 +17,12 @@ import java.io.IOException;
 public class CustomAccessDeniedHandler
         implements AccessDeniedHandler {
 
+    private final ObjectMapper objectMapper;
+
+    public CustomAccessDeniedHandler(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
+
     @Override
     public void handle(
             HttpServletRequest request,
@@ -20,14 +30,15 @@ public class CustomAccessDeniedHandler
             AccessDeniedException accessDeniedException)
             throws IOException, ServletException {
 
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.setContentType("application/json");
-
-        response.getWriter().write("""
-                {
-                    "status": 403,
-                    "message": "Access denied"
-                }
-                """);
+        response.setStatus(HttpStatus.FORBIDDEN.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        objectMapper.writeValue(
+                response.getOutputStream(),
+                ApiErrorResponse.of(
+                        HttpStatus.FORBIDDEN,
+                        "Access denied",
+                        request.getRequestURI()
+                )
+        );
     }
 }

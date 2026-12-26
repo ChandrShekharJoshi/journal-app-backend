@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class HealthCheck {
 
-    @GetMapping("/healthcheck")
+    @GetMapping({"/healthcheck", "/api/v1/health"})
     public String healthcheck(){
         return "ok";
     }

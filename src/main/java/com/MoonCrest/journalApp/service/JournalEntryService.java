@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class JournalEntryService {
@@ -26,14 +28,22 @@ public class JournalEntryService {
         this.userService = userService;
     }
 
-    @Cacheable(value = "journalCache", key = "#id.toString()")
-    public JournalEntry getEntryById(ObjectId id) {
+    @Cacheable(
+            value = "journalCache",
+            key = "#id.toString() + ':' + #userName"
+    )
+    public JournalEntry getEntryById(ObjectId id, String userName) {
 
-        System.out.println("Fetching journal from MongoDB...");
-
-        return journalEntryRepository
+        JournalEntry entry = journalEntryRepository
                 .findById(id)
                 .orElse(null);
+
+        if (entry == null
+                || !userName.equals(entry.getOwner())) {
+            return null;
+        }
+
+        return entry;
     }
 
     public void saveEntry(
@@ -47,6 +57,7 @@ public class JournalEntryService {
         }
 
         journalEntry.setDate(LocalDateTime.now());
+        journalEntry.setOwner(userName);
 
         JournalEntry saved =
                 journalEntryRepository.save(journalEntry);
@@ -56,21 +67,69 @@ public class JournalEntryService {
         userService.saveEntry(user);
     }
 
-    public void saveEntry(JournalEntry journalEntry) {
-
-        journalEntryRepository.save(journalEntry);
-    }
-
     public List<JournalEntry> getAll() {
 
         return journalEntryRepository.findAll();
+    }
+
+    public Page<JournalEntry> getEntriesByOwner(
+            String userName,
+            Pageable pageable) {
+        return journalEntryRepository.findByOwner(
+                userName,
+                pageable
+        );
+    }
+
+    public Page<JournalEntry> searchEntriesByOwner(
+            String userName,
+            String keyword,
+            Pageable pageable) {
+        return journalEntryRepository.searchByOwnerAndKeyword(
+                userName,
+                escapeRegex(keyword),
+                pageable
+        );
+    }
+
+    private String escapeRegex(String keyword) {
+        return keyword.replace(
+                "\\",
+                "\\\\"
+        ).replace(".", "\\.")
+                .replace("*", "\\*")
+                .replace("+", "\\+")
+                .replace("?", "\\?")
+                .replace("^", "\\^")
+                .replace("$", "\\$")
+                .replace("|", "\\|")
+                .replace("(", "\\(")
+                .replace(")", "\\)")
+                .replace("[", "\\[")
+                .replace("]", "\\]")
+                .replace("{", "\\{")
+                .replace("}", "\\}");
+    }
+
+    public void renameOwnerEntries(
+            String oldUserName,
+            String newUserName) {
+
+        journalEntryRepository.findAll()
+                .stream()
+                .filter(entry ->
+                        oldUserName.equals(entry.getOwner()))
+                .forEach(entry -> {
+                    entry.setOwner(newUserName);
+                    journalEntryRepository.save(entry);
+                });
     }
 
 
 
     @CacheEvict(
             value = "journalCache",
-            key = "#id.toString()"
+            key = "#id.toString() + ':' + #userName"
     )
     public boolean deleteById(
             ObjectId id,
@@ -89,6 +148,14 @@ public class JournalEntryService {
             return false;
         }
 
+        JournalEntry ownedEntry =
+                journalEntryRepository.findById(id).orElse(null);
+
+        if (ownedEntry == null
+                || !userName.equals(ownedEntry.getOwner())) {
+            return false;
+        }
+
         user.getJournalEntries()
                 .removeIf(entry ->
                         entry.getId().equals(id));
@@ -100,9 +167,13 @@ public class JournalEntryService {
         return true;
     }
 
-    @CachePut(value = "journalCache", key = "#id.toString()")
+    @CachePut(
+            value = "journalCache",
+            key = "#id.toString() + ':' + #userName"
+    )
     public JournalEntry updateEntry(
             ObjectId id,
+            String userName,
             JournalEntry newEntry) {
 
         JournalEntry oldEntry =
@@ -111,6 +182,10 @@ public class JournalEntryService {
                         .orElse(null);
 
         if (oldEntry == null) {
+            return null;
+        }
+
+        if (!userName.equals(oldEntry.getOwner())) {
             return null;
         }
 

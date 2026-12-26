@@ -2,6 +2,7 @@ package com.MoonCrest.journalApp.config;
 
 import com.MoonCrest.journalApp.service.CustomUserDetailsService;
 import com.MoonCrest.journalApp.service.JwtService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -57,16 +59,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 authHeader.substring(7);
 
         try {
-
-            /*
-             * Extract username from JWT
-             */
             String username =
                     jwtService.extractUsername(jwt);
-
-            System.out.println(
-                    "JWT USERNAME: " + username
-            );
 
             /*
              * Check whether user is not already authenticated
@@ -83,19 +77,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         userDetailsService
                                 .loadUserByUsername(username);
 
-                System.out.println(
-                        "USER FROM DATABASE: "
-                                + userDetails.getUsername()
-                );
-
-                /*
-                 * Print user's authorities/roles
-                 */
-                System.out.println(
-                        "USER AUTHORITIES: "
-                                + userDetails.getAuthorities()
-                );
-
                 /*
                  * Validate JWT
                  */
@@ -104,10 +85,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 jwt,
                                 userDetails
                         );
-
-                System.out.println(
-                        "JWT VALID: " + validToken
-                );
 
                 if (validToken) {
 
@@ -136,26 +113,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder
                             .getContext()
                             .setAuthentication(authentication);
-
-                    System.out.println(
-                            "AUTHENTICATION SET SUCCESSFULLY"
-                    );
                 }
             }
-
-        } catch (Exception exception) {
-
-            /*
-             * Temporary debugging.
-             *
-             * This will show the actual JWT/security
-             * exception in the console.
-             */
-            System.out.println(
-                    "JWT AUTHENTICATION FAILED"
-            );
-
-            exception.printStackTrace();
+        } catch (JwtException | IllegalArgumentException
+                 | UsernameNotFoundException exception) {
+            SecurityContextHolder.clearContext();
         }
 
         /*

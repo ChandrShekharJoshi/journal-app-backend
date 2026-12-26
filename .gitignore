@@ -40,4 +40,4 @@ target/
 .vscode/
 *.iml
 .env
-src/main/resources/application.properties
+*.zip
